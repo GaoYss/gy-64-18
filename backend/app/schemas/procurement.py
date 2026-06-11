@@ -15,12 +15,13 @@ class ProcurementBase(BaseModel):
     quantity: float = Field(gt=0)
     unit: str
     budget: float = Field(ge=0)
+    budget_overrun_approved: bool = False
     status: ProcurementStatus = "pending"
     required_date: date
 
 
 class ProcurementCreate(ProcurementBase):
-    pass
+    budget_confirmed: bool = False
 
 
 class ProcurementUpdate(BaseModel):
@@ -31,8 +32,10 @@ class ProcurementUpdate(BaseModel):
     quantity: float | None = Field(default=None, gt=0)
     unit: str | None = None
     budget: float | None = Field(default=None, ge=0)
+    budget_overrun_approved: bool | None = None
     status: ProcurementStatus | None = None
     required_date: date | None = None
+    budget_confirmed: bool = False
 
 
 class Procurement(ProcurementBase):
@@ -52,5 +55,16 @@ class BudgetCheckResponse(BaseModel):
     current_total: float
     new_total: float
     over_budget: bool
+    excess_amount: float
+    message: str
+
+
+class BudgetOverrunDetail(BaseModel):
+    code: str = "BUDGET_EXCEEDED"
+    project_id: int
+    project_name: str
+    project_budget: float
+    current_total: float
+    new_total: float
     excess_amount: float
     message: str
