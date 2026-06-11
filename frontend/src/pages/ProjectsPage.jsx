@@ -9,6 +9,7 @@ const columns = [
   { key: "project_name", label: "Project" },
   { key: "customer_name", label: "Customer" },
   { key: "manager", label: "Manager" },
+  { key: "budget", label: "Budget", render: (row) => `CNY ${Number(row.budget).toLocaleString()}` },
   { key: "phase", label: "Phase", render: (row) => <StatusBadge value={row.phase} /> },
   { key: "progress", label: "Progress", render: (row) => <ProgressBar value={row.progress} /> },
   { key: "risk_level", label: "Risk", render: (row) => <StatusBadge value={row.risk_level} /> },
@@ -18,6 +19,7 @@ const columns = [
 
 export function ProjectsPage() {
   const { projects, createRecord } = useAppData();
+  const totalBudget = projects.reduce((sum, item) => sum + Number(item.budget), 0);
 
   return (
     <div className="page-stack">
@@ -25,7 +27,7 @@ export function ProjectsPage() {
       <section className="panel">
         <div className="section-heading">
           <h2>Construction Progress</h2>
-          <span>{projects.filter((project) => project.progress < 100).length} active</span>
+          <span>{projects.filter((project) => project.progress < 100).length} active · CNY {totalBudget.toLocaleString()} total budget</span>
         </div>
         <DataTable columns={columns} rows={projects} />
       </section>

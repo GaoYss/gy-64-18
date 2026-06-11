@@ -396,6 +396,107 @@ td {
   font-size: 12px;
 }
 
+.secondary-button {
+  border: 1px solid #d6dee3;
+  border-radius: 8px;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 14px;
+  background: #ffffff;
+  color: #31414d;
+}
+
+.secondary-button:hover:not(:disabled) {
+  background: #f5f7f8;
+  border-color: #c5cfd6;
+}
+
+.secondary-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.form-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.form-actions .submit-button {
+  grid-column: auto;
+}
+
+.budget-check-banner {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 8px;
+  border: 1px solid;
+}
+
+.budget-check-banner.over-budget {
+  background: #fff7ed;
+  border-color: #fed7aa;
+  color: #8a4b13;
+}
+
+.budget-check-banner.within-budget {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+  color: #166534;
+}
+
+.banner-icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.over-budget .banner-icon {
+  color: #d97706;
+}
+
+.within-budget .banner-icon {
+  color: #22c55e;
+}
+
+.banner-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.banner-title {
+  font-weight: 700;
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+
+.banner-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-size: 13px;
+}
+
+.banner-details span {
+  white-space: nowrap;
+}
+
+.banner-details .excess {
+  color: #b45309;
+  font-weight: 600;
+}
+
+.banner-details .remaining {
+  color: #15803d;
+  font-weight: 600;
+}
+
 @media (max-width: 980px) {
   .app-shell {
     grid-template-columns: 1fr;

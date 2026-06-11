@@ -37,3 +37,20 @@ class ProcurementUpdate(BaseModel):
 
 class Procurement(ProcurementBase):
     id: int
+
+
+class BudgetCheckRequest(BaseModel):
+    project_id: int
+    new_procurement_budget: float = Field(ge=0)
+    existing_procurement_id: int | None = None
+
+
+class BudgetCheckResponse(BaseModel):
+    project_id: int
+    project_name: str
+    project_budget: float
+    current_total: float
+    new_total: float
+    over_budget: bool
+    excess_amount: float
+    message: str

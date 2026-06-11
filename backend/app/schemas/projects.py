@@ -12,6 +12,7 @@ class ProjectBase(BaseModel):
     customer_name: str
     project_name: str
     manager: str
+    budget: float = Field(ge=0)
     phase: ProjectPhase = "design"
     progress: int = Field(ge=0, le=100)
     start_date: date
@@ -28,6 +29,7 @@ class ProjectUpdate(BaseModel):
     customer_name: str | None = None
     project_name: str | None = None
     manager: str | None = None
+    budget: float | None = Field(default=None, ge=0)
     phase: ProjectPhase | None = None
     progress: int | None = Field(default=None, ge=0, le=100)
     start_date: date | None = None

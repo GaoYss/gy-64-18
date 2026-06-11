@@ -26,6 +26,7 @@ export const procurementApi = {
   list: () => api.get("/procurements"),
   create: (payload) => api.post("/procurements", payload),
   update: (id, payload) => api.patch(`/procurements/${id}`, payload),
+  checkBudget: (payload) => api.post("/procurements/check-budget", payload),
 };
 
 export const inspectionApi = {

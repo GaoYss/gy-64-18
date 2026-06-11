@@ -26,6 +26,7 @@ export const projectFields = [
   { name: "customer_name", label: "Customer", type: "text" },
   { name: "project_name", label: "Project", type: "text" },
   { name: "manager", label: "Manager", type: "text" },
+  { name: "budget", label: "Budget", type: "number" },
   { name: "phase", label: "Phase", type: "select", options: ["design", "demolition", "plumbing", "waterproofing", "carpentry", "finishing", "completed"] },
   { name: "progress", label: "Progress", type: "number" },
   { name: "start_date", label: "Start date", type: "date" },
