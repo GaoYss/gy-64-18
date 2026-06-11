@@ -15,7 +15,6 @@ class ProcurementBase(BaseModel):
     quantity: float = Field(gt=0)
     unit: str
     budget: float = Field(ge=0)
-    budget_overrun_approved: bool = False
     status: ProcurementStatus = "pending"
     required_date: date
 
@@ -32,7 +31,6 @@ class ProcurementUpdate(BaseModel):
     quantity: float | None = Field(default=None, gt=0)
     unit: str | None = None
     budget: float | None = Field(default=None, ge=0)
-    budget_overrun_approved: bool | None = None
     status: ProcurementStatus | None = None
     required_date: date | None = None
     budget_confirmed: bool = False
@@ -40,6 +38,7 @@ class ProcurementUpdate(BaseModel):
 
 class Procurement(ProcurementBase):
     id: int
+    budget_overrun_approved: bool = False
 
 
 class BudgetCheckRequest(BaseModel):

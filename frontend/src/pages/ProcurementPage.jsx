@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Plus, AlertTriangle, CheckCircle, ShieldCheck } from "lucide-react";
+import { Plus, AlertTriangle, CheckCircle, ShieldCheck, XCircle } from "lucide-react";
 import { DataTable } from "../components/DataTable.jsx";
 import { StatusBadge } from "../components/StatusBadge.jsx";
 import { useAppData } from "../context/AppContext.jsx";
@@ -65,32 +65,32 @@ export function ProcurementPage() {
   const [values, setValues] = useState(() =>
     procurementFields.reduce((next, field) => ({ ...next, [field.name]: initialValue(field) }), {}),
   );
-  const [budgetWarning, setBudgetWarning] = useState(null);
+  const [budgetOverrunWarning, setBudgetOverrunWarning] = useState(null);
   const [budgetCheckResult, setBudgetCheckResult] = useState(null);
   const [checking, setChecking] = useState(false);
-  const [checkError, setCheckError] = useState("");
-  const [confirmed, setConfirmed] = useState(false);
+  const [budgetCheckError, setBudgetCheckError] = useState("");
+  const [saveError, setSaveError] = useState("");
 
   function resetForm() {
     setExpanded(false);
     setValues(procurementFields.reduce((next, field) => ({ ...next, [field.name]: initialValue(field) }), {}));
-    setBudgetWarning(null);
+    setBudgetOverrunWarning(null);
     setBudgetCheckResult(null);
-    setCheckError("");
-    setConfirmed(false);
+    setBudgetCheckError("");
+    setSaveError("");
   }
 
   function handleFieldChange(name, value) {
     setValues((prev) => ({ ...prev, [name]: value }));
-    setBudgetWarning(null);
+    setBudgetOverrunWarning(null);
     setBudgetCheckResult(null);
-    setCheckError("");
-    setConfirmed(false);
+    setBudgetCheckError("");
+    setSaveError("");
   }
 
   async function performBudgetCheck(payload) {
     setChecking(true);
-    setCheckError("");
+    setBudgetCheckError("");
     try {
       const result = await procurementApi.checkBudget({
         project_id: payload.project_id,
@@ -98,62 +98,64 @@ export function ProcurementPage() {
       });
       setBudgetCheckResult(result);
       if (result.over_budget) {
-        setBudgetWarning(result);
+        setBudgetOverrunWarning(result);
       }
       return result;
     } catch (err) {
-      setCheckError(err.message || "Budget check failed. Cannot proceed with saving.");
+      setBudgetCheckError(err.message || "Unable to verify budget. Please try again.");
       return null;
     } finally {
       setChecking(false);
     }
   }
 
-  async function handleSubmit(event) {
-    event.preventDefault();
+  async function submitPayload(confirmed = false) {
     setSaving(true);
-    setCheckError("");
+    setSaveError("");
+    setBudgetOverrunWarning(null);
     try {
       const payload = normalize(procurementFields, values);
-
-      if (confirmed && budgetWarning) {
+      if (confirmed) {
         payload.budget_confirmed = true;
       }
 
-      try {
-        await createRecord("procurements", payload);
-        resetForm();
-      } catch (err) {
-        if (err instanceof ApiError && err.status === 422) {
-          const warning = extractBudgetWarning(err.data);
-          if (warning) {
-            setBudgetWarning(warning);
-            setConfirmed(false);
-          } else {
-            setCheckError(err.message || "Server rejected the request.");
-          }
+      await createRecord("procurements", payload);
+      resetForm();
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 422) {
+        const warning = extractBudgetWarning(err.data);
+        if (warning) {
+          setBudgetOverrunWarning(warning);
         } else {
-          setCheckError(err.message || "Failed to save procurement.");
+          setSaveError(err.message || "Server rejected the request.");
         }
+      } else {
+        setSaveError(err.message || "Failed to save procurement.");
       }
     } finally {
       setSaving(false);
     }
   }
 
-  function handleConfirmSave() {
-    setConfirmed(true);
+  async function handleSubmit(event) {
+    if (event) event.preventDefault();
+    submitPayload(false);
+  }
+
+  async function handleConfirmAndSave() {
+    submitPayload(true);
   }
 
   function handleCancelConfirm() {
-    setBudgetWarning(null);
-    setConfirmed(false);
+    setBudgetOverrunWarning(null);
   }
 
   async function handleBudgetPreview() {
     const payload = normalize(procurementFields, values);
     await performBudgetCheck(payload);
   }
+
+  const saveDisabled = saving || checking;
 
   return (
     <div className="page-stack">
@@ -192,19 +194,31 @@ export function ProcurementPage() {
               </label>
             ))}
 
-            {checkError && (
+            {budgetCheckError && (
               <div className="budget-check-banner error-banner">
                 <AlertTriangle size={20} className="banner-icon" />
                 <div className="banner-content">
                   <div className="banner-title">Budget Check Failed</div>
                   <div className="banner-details">
-                    <span>{checkError}</span>
+                    <span>{budgetCheckError}</span>
                   </div>
                 </div>
               </div>
             )}
 
-            {budgetCheckResult && !budgetCheckResult.over_budget && (
+            {saveError && (
+              <div className="budget-check-banner error-banner">
+                <XCircle size={20} className="banner-icon" />
+                <div className="banner-content">
+                  <div className="banner-title">Failed to Save</div>
+                  <div className="banner-details">
+                    <span>{saveError}</span>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {budgetCheckResult && !budgetCheckResult.over_budget && !budgetOverrunWarning && (
               <div className="budget-check-banner within-budget">
                 <CheckCircle size={20} className="banner-icon" />
                 <div className="banner-content">
@@ -220,34 +234,33 @@ export function ProcurementPage() {
               </div>
             )}
 
-            {budgetWarning && budgetWarning.over_budget && (
+            {budgetOverrunWarning && budgetOverrunWarning.over_budget && (
               <div className="budget-check-banner over-budget span-2">
                 <AlertTriangle size={20} className="banner-icon" />
                 <div className="banner-content">
                   <div className="banner-title">Budget Exceeded — Manager Confirmation Required</div>
                   <div className="banner-details">
-                    <span>Project: {budgetWarning.project_name}</span>
-                    <span>Project Budget: CNY {Number(budgetWarning.project_budget).toLocaleString()}</span>
-                    <span>Current Total: CNY {Number(budgetWarning.current_total).toLocaleString()}</span>
-                    <span>New Total: <strong>CNY {Number(budgetWarning.new_total).toLocaleString()}</strong></span>
+                    <span>Project: {budgetOverrunWarning.project_name}</span>
+                    <span>Project Budget: CNY {Number(budgetOverrunWarning.project_budget).toLocaleString()}</span>
+                    <span>Current Total: CNY {Number(budgetOverrunWarning.current_total).toLocaleString()}</span>
+                    <span>New Total: <strong>CNY {Number(budgetOverrunWarning.new_total).toLocaleString()}</strong></span>
                     <span className="excess">
-                      Excess: <strong>CNY {Number(budgetWarning.excess_amount).toLocaleString()}</strong>
+                      Excess: <strong>CNY {Number(budgetOverrunWarning.excess_amount).toLocaleString()}</strong>
                     </span>
                   </div>
-                  {!confirmed ? (
-                    <div className="confirm-actions">
-                      <button type="button" className="confirm-button" onClick={handleConfirmSave}>
-                        <ShieldCheck size={16} /> Confirm & Save with Over-Budget Approval
-                      </button>
-                      <button type="button" className="cancel-button" onClick={handleCancelConfirm}>
-                        Cancel
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="confirm-info">
-                      <CheckCircle size={16} /> Manager has confirmed. Click Save to proceed.
-                    </div>
-                  )}
+                  <div className="confirm-actions">
+                    <button
+                      type="button"
+                      className="confirm-button"
+                      onClick={handleConfirmAndSave}
+                      disabled={saving}
+                    >
+                      <ShieldCheck size={16} /> Confirm & Save with Over-Budget Approval
+                    </button>
+                    <button type="button" className="cancel-button" onClick={handleCancelConfirm}>
+                      Cancel
+                    </button>
+                  </div>
                 </div>
               </div>
             )}
@@ -257,14 +270,14 @@ export function ProcurementPage() {
                 type="button"
                 className="secondary-button"
                 onClick={handleBudgetPreview}
-                disabled={checking}
+                disabled={checking || saving}
               >
                 {checking ? "Checking..." : "Check Budget"}
               </button>
               <button
                 className="submit-button"
                 type="submit"
-                disabled={saving || (checkError !== "" && !confirmed)}
+                disabled={saveDisabled}
               >
                 {saving ? "Saving..." : "Save"}
               </button>
